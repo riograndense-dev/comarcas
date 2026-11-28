@@ -1,4 +1,4 @@
-const BASE = import.meta.env.VITE_API_URL || '/api'
+const BASE = import.meta.env.VITE_API_URL || 'https://api.distribuidorariograndense.com.br:8081'
 
 /*
  * Sessao (contrato docs/openapi.json):
