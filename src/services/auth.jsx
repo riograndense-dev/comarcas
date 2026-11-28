@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
-import { refreshSession, request, setAccessToken, setUnauthorizedHandler } from './api'
+import { clearSession, refreshSession, request, setSession, setUnauthorizedHandler } from './api'
 
 const AuthContext = createContext(null)
 
@@ -12,19 +12,18 @@ export function AuthProvider({ children }) {
 
   const logout = useCallback(async () => {
     try {
+      // revoga o refresh token (cookie HttpOnly) no servidor
       await request('/auth/logout', { method: 'POST' })
     } catch {
       /* sessao ja invalida */
     }
-    setAccessToken(null)
+    clearSession() // avisa as outras abas
     setUser(null)
   }, [])
 
   useEffect(() => {
-    setUnauthorizedHandler(() => {
-      setAccessToken(null)
-      setUser(null)
-    })
+    // refresh rejeitado (401), logout em outra aba ou 401 persistente
+    setUnauthorizedHandler(() => setUser(null))
     // restaura a sessao pelo cookie HttpOnly de refresh
     ;(async () => {
       try {
@@ -40,7 +39,7 @@ export function AuthProvider({ children }) {
 
   const login = useCallback(async (usuario, senha) => {
     const tok = await request('/auth/login', { method: 'POST', body: { usuario, senha } })
-    setAccessToken(tok.access_token)
+    setSession(tok) // TokenResponse: access_token + expires_in
     setUser(await request('/auth/me'))
   }, [])
 

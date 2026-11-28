@@ -11,6 +11,7 @@ Painel da comissão dos RCAs da Distribuidora Riograndense. Cruza as tabelas da 
 | Metas | `/metas` | Matriz vendedor × marca editável, com referência mensal (faturados) e preenchimento em lote |
 | Marcas | `/marcas` | Marcas da comissão (imagem, inclusão e exclusão), venda × soma das metas e vendedores × metas por marca |
 | Proteína × Mix | `/produtos` | Classificação P/M do catálogo, com filtros e ações em lote |
+| WhatsApp | `/whatsapp` | Sessão do WhatsApp da COMARCA (QR), envio do PDF do relatório a cada vendedor com legenda personalizada e histórico (envio manual e instantâneo) |
 
 A comissão é **mensal**: filtros na URL `mes` (`YYYY-MM`, padrão: mês atual), `filial`, `sup`. O relatório usa `ano` + `mes`;
 metas de marca e de clientes são mensais e sem mês no cadastro (editar afeta todos os meses).
@@ -23,4 +24,4 @@ npm run dev     # proxy /api -> VITE_API_TARGET (.env)
 npm run build
 ```
 
-Pedidos pendentes ao backend: [pedido.md](pedido.md).
+Respostas do backend: [pedido.md](pedido.md). Pedido do envio por WhatsApp: [pedido-whatsapp.md](pedido-whatsapp.md).

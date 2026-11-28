@@ -1,4 +1,4 @@
-import { BadgeDollarSign, Beef, LogOut, Tag, Target } from 'lucide-react'
+import { BadgeDollarSign, Beef, LogOut, MessageCircle, Tag, Target } from 'lucide-react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../services/auth.jsx'
 
@@ -7,6 +7,7 @@ const NAV = [
   { to: '/metas', label: 'Metas', icon: Target },
   { to: '/marcas', label: 'Marcas', icon: Tag },
   { to: '/produtos', label: 'Proteína × Mix', icon: Beef },
+  { to: '/whatsapp', label: 'WhatsApp', icon: MessageCircle },
 ]
 
 export default function Layout() {

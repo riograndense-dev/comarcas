@@ -7,6 +7,7 @@ import Metas from './routes/Metas'
 import Painel from './routes/Painel'
 import Produtos from './routes/Produtos'
 import VendedorComissao from './routes/VendedorComissao'
+import WhatsApp from './routes/WhatsApp'
 import { useAuth } from './services/auth.jsx'
 
 function Protected({ children }) {
@@ -25,6 +26,7 @@ export default function App() {
         <Route path="metas" element={<Metas />} />
         <Route path="marcas" element={<MarcasComissao />} />
         <Route path="produtos" element={<Produtos />} />
+        <Route path="whatsapp" element={<WhatsApp />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
