@@ -96,7 +96,8 @@ function buildUrl(path, params) {
   for (const [k, v] of Object.entries(params || {})) {
     if (v !== undefined && v !== null && v !== '') url.searchParams.set(k, v)
   }
-  return url.pathname + url.search
+  // URL completa: mantem host/porta quando BASE e absoluta (ex.: https://api...:8081)
+  return url.toString()
 }
 
 // marca (so o horario, nunca o token) da ultima renovacao feita por qualquer aba
