@@ -1,3 +1,12 @@
+# Proxy da API: o navegador fala so com o dominio do Netlify, entao o cookie HttpOnly
+# `refresh_token` vira cookie primario (first-party) e nao e bloqueado como cookie de terceiros.
+# Tem que vir ANTES do fallback da SPA.
+[[redirects]]
+  from = "/api/*"
+  to = "https://api.distribuidorariograndense.com.br:8081/:splat"
+  status = 200
+  force = true
+
 [[redirects]]
   from = "/*"
   to = "/index.html"

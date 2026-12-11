@@ -1,4 +1,5 @@
-const BASE = import.meta.env.VITE_API_URL || 'https://api.distribuidorariograndense.com.br:8081'
+// '/api' passa pelo proxy (Vite em dev, Netlify em producao): cookies de sessao ficam no mesmo site do front
+const BASE = import.meta.env.VITE_API_URL || '/api'
 
 /*
  * Sessao (contrato docs/openapi.json):
