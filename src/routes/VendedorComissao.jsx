@@ -18,7 +18,7 @@ import {
   salvarCategorias, salvarMetasMarca, salvarMetasRca,
 } from '../services/comissao'
 import { eachDay, nomeMes } from '../utils/dates'
-import { atingimento, fmtBRL, fmtBRL0, fmtDate, fmtInt, fmtPct, nomeOu, num, pctOf } from '../utils/format'
+import { atingimento, fmtBRL, fmtDate, fmtInt, fmtPct, nomeOu, num, pctOf } from '../utils/format'
 import { corAtingimento } from '../utils/metas'
 
 export default function VendedorComissao() {
@@ -167,13 +167,13 @@ function Kpis({ rel }) {
   return (
     <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
       <Kpi label="Comissão final" icon={BadgeDollarSign} value={fmtBRL(rel.comissao_final)}
-        hint={`${fmtPct(rel.percentual_comissao, 2)} sobre ${fmtBRL0(rel.faturamento.realizado)} · (1,5×P + 3×M)/(P+M)`} />
+        hint={`${fmtPct(rel.percentual_comissao, 2)} sobre ${fmtBRL(rel.faturamento.realizado)} · (1,5×P + 3×M)/(P+M)`} />
       <div className="rounded-xl2 bg-white/70 p-4 shadow-card ring-1 ring-grafite/5">
         <div className="mb-1 flex items-center justify-between text-xs font-medium uppercase tracking-wide text-grafite-card/80">
           Faturamento <Receipt size={16} className="text-campeiro-500" aria-hidden />
         </div>
-        <div className="font-display text-2xl font-semibold text-campeiro-900">{fmtBRL0(rel.faturamento.realizado)}</div>
-        <MetaBar realizado={rel.faturamento.realizado} meta={rel.faturamento.meta} pct={fat} color={corAtingimento(fat)} fmt={fmtBRL0} />
+        <div className="font-display text-2xl font-semibold text-campeiro-900">{fmtBRL(rel.faturamento.realizado)}</div>
+        <MetaBar realizado={rel.faturamento.realizado} meta={rel.faturamento.meta} pct={fat} color={corAtingimento(fat)} fmt={fmtBRL} />
       </div>
       <div className="rounded-xl2 bg-white/70 p-4 shadow-card ring-1 ring-grafite/5">
         <div className="mb-1 flex items-center justify-between text-xs font-medium uppercase tracking-wide text-grafite-card/80">
@@ -192,9 +192,9 @@ function Kpis({ rel }) {
           <div style={{ width: `${pctOf(sem, pm)}%`, background: '#c9c4a8' }} />
         </div>
         <div className="mt-1.5 flex flex-wrap justify-between gap-x-2 text-xs tabular-nums">
-          <span><b style={{ color: CATEGORIAS.P.color }}>P</b> {fmtBRL0(rel.venda_proteina)} <span className="text-grafite-card/60">1,5%</span></span>
-          <span><b style={{ color: CATEGORIAS.M.color }}>M</b> {fmtBRL0(rel.venda_mix)} <span className="text-grafite-card/60">3%</span></span>
-          {sem > 0 && <span title="Fora do percentual, mas entra na base da comissão final"><b className="text-grafite-card">s/ cat.</b> {fmtBRL0(sem)}</span>}
+          <span><b style={{ color: CATEGORIAS.P.color }}>P</b> {fmtBRL(rel.venda_proteina)} <span className="text-grafite-card/60">1,5%</span></span>
+          <span><b style={{ color: CATEGORIAS.M.color }}>M</b> {fmtBRL(rel.venda_mix)} <span className="text-grafite-card/60">3%</span></span>
+          {sem > 0 && <span title="Fora do percentual, mas entra na base da comissão final"><b className="text-grafite-card">s/ cat.</b> {fmtBRL(sem)}</span>}
         </div>
         <div className="mt-2">
           {rel.mina_liberada
@@ -257,7 +257,7 @@ function CurvaMensal({ codusur, ano, mes, periodo, ate, rel }) {
           interaction: { mode: 'index', intersect: false },
           scales: {
             x: { type: 'time', time: { unit: 'day', tooltipFormat: 'dd/MM/yyyy', displayFormats: { day: 'dd/MM' } }, grid: { display: false }, ticks: { maxRotation: 0, autoSkipPadding: 12 } },
-            y: { beginAtZero: true, ticks: { callback: (v) => fmtBRL0(v) }, grid: { color: 'rgba(37,40,35,.07)' } },
+            y: { beginAtZero: true, ticks: { callback: (v) => fmtBRL(v) }, grid: { color: 'rgba(37,40,35,.07)' } },
           },
           plugins: {
             legend: { position: 'bottom', labels: { boxWidth: 12, usePointStyle: true } },
@@ -276,9 +276,9 @@ function CurvaMensal({ codusur, ano, mes, periodo, ate, rel }) {
       subtitle="Linha verde: só pedidos faturados (/comarcas). O faturamento da comissão também conta liberados, montados e bloqueados, por isso costuma ser maior."
       actions={
         <div className="flex flex-wrap gap-2 text-xs">
-          {ritmo != null && <Badge color={corAtingimento(ritmo)} title={`Esperado até hoje: ${fmtBRL0(model.esperado)}`}>Ritmo {fmtPct(ritmo, 0)}</Badge>}
-          {model && <Badge color="#4f7d42" title="Pedidos faturados (WinThor)">Faturado {fmtBRL0(model.faturado)}</Badge>}
-          <Badge color="#252823" title="Faturamento da comissão: liberados, montados, faturados e bloqueados">Comissão {fmtBRL0(realizadoComissao)}</Badge>
+          {ritmo != null && <Badge color={corAtingimento(ritmo)} title={`Esperado até hoje: ${fmtBRL(model.esperado)}`}>Ritmo {fmtPct(ritmo, 0)}</Badge>}
+          {model && <Badge color="#4f7d42" title="Pedidos faturados (WinThor)">Faturado {fmtBRL(model.faturado)}</Badge>}
+          <Badge color="#252823" title="Faturamento da comissão: liberados, montados, faturados e bloqueados">Comissão {fmtBRL(realizadoComissao)}</Badge>
         </div>
       }
     >
@@ -355,7 +355,7 @@ function MarcasComissao({ codusur, rel, marcasCom, marcasWt, metasMarca, vendMar
                     <option value="">Escolha uma marca…</option>
                     {semMeta.map((c) => (
                       <option key={c.codmarca} value={c.codmarca}>
-                        {c.nome}{c.vend ? ` — vendeu ${fmtBRL0(c.vend.VLVENDA)} / ${c.vend.QTCLI} cli.` : ' — sem faturamento no mês'}
+                        {c.nome}{c.vend ? ` — vendeu ${fmtBRL(c.vend.VLVENDA)} / ${c.vend.QTCLI} cli.` : ' — sem faturamento no mês'}
                       </option>
                     ))}
                   </select>
@@ -423,7 +423,7 @@ function MarcaCard({ c, codusur, onSaved, startEditing = false, onCancel }) {
               <input type="number" min="0" className={`${inputCls} mt-0.5 w-full`} value={mc} onChange={(e) => setMc(e.target.value)} />
             </label>
           </div>
-          {c.vend && <p className="text-[11px] text-grafite-card/70">No mês (faturados): {fmtBRL0(c.vend.VLVENDA)} · {fmtInt(c.vend.QTCLI)} clientes · {fmtInt(c.vend.QTPROD)} produtos</p>}
+          {c.vend && <p className="text-[11px] text-grafite-card/70">No mês (faturados): {fmtBRL(c.vend.VLVENDA)} · {fmtInt(c.vend.QTCLI)} clientes · {fmtInt(c.vend.QTPROD)} produtos</p>}
           <div className="flex flex-wrap gap-2">
             <Btn disabled={busy} onClick={() => save(false)}><Check size={14} aria-hidden /> Salvar</Btn>
             <Btn variant="ghost" disabled={busy} onClick={() => (onCancel ? onCancel() : setEdit(false))}><X size={14} aria-hidden /> Cancelar</Btn>
@@ -433,7 +433,7 @@ function MarcaCard({ c, codusur, onSaved, startEditing = false, onCancel }) {
       ) : (
         <div className="space-y-2">
           <div><div className="text-[11px] font-medium uppercase tracking-wide text-grafite-card/70">Faturamento</div>
-            <MetaBar realizado={fat.realizado} meta={fat.meta} pct={pf} color={corAtingimento(pf)} fmt={fmtBRL0} /></div>
+            <MetaBar realizado={fat.realizado} meta={fat.meta} pct={pf} color={corAtingimento(pf)} fmt={fmtBRL} /></div>
           <div><div className="text-[11px] font-medium uppercase tracking-wide text-grafite-card/70" title="Cliente positivado na marca: no mínimo R$ 100,00 em compras da marca somadas no mês (ex.: R$ 80 no dia 10 + R$ 30 no dia 20 = positivado).">Clientes positivados na marca ⓘ</div>
             <MetaBar realizado={cli.realizado} meta={cli.meta} pct={pc} color={corAtingimento(pc)} fmt={fmtInt} /></div>
         </div>
@@ -512,11 +512,11 @@ function ProteinaMix({ codusur, periodo, rel, marcasWt, onSaved }) {
         {[['P', CATEGORIAS.P.label, CATEGORIAS.P.color], ['M', CATEGORIAS.M.label, CATEGORIAS.M.color], ['', 'Sem categoria', '#5c615a']].map(([k, label, color]) => (
           <div key={label} className="rounded-lg bg-marfim-soft p-2 ring-1 ring-grafite/5">
             <span className="font-semibold" style={{ color }}>{label}</span>
-            <div className="font-display text-lg font-semibold">{fmtBRL0(totRel[k])}</div>
+            <div className="font-display text-lg font-semibold">{fmtBRL(totRel[k])}</div>
             <span className="text-grafite-card/70">{fmtPct(pctOf(totRel[k], fatDia))} do faturamento do mês</span>
             {totRel[k] - model.tot[k] > 0.5 && (
               <div className="mt-0.5 text-[11px] text-grafite-card/60" title="Produtos sem estoque não aparecem na lista, mas suas vendas contam">
-                outros (sem estoque): {fmtBRL0(totRel[k] - model.tot[k])}
+                outros (sem estoque): {fmtBRL(totRel[k] - model.tot[k])}
               </div>
             )}
           </div>

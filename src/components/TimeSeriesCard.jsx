@@ -1,7 +1,7 @@
 import { DateTime } from 'luxon'
 import { useMemo, useState } from 'react'
 import { toOHLC } from '../utils/ohlc'
-import { fmtBRL, fmtBRL0, fmtCompact, fmtInt } from '../utils/format'
+import { fmtBRL, fmtCompact, fmtInt } from '../utils/format'
 import ChartCanvas from './ChartCanvas'
 import { Card, GREEN, Loading, RED, Segmented } from './ui'
 
@@ -115,7 +115,7 @@ export default function TimeSeriesCard({ title, subtitle, serie, extended, minCa
   return (
     <Card
       title={title}
-      subtitle={`${subtitle ?? ''}${subtitle ? ' · ' : ''}Total: ${money ? fmtBRL0(total) : fmtInt(total)}`}
+      subtitle={`${subtitle ?? ''}${subtitle ? ' · ' : ''}Total: ${money ? fmtBRL(total) : fmtInt(total)}`}
       actions={
         <div className="flex flex-wrap gap-2">
           {!fixedDaily && <Segmented

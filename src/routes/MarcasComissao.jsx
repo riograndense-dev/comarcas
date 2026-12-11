@@ -11,7 +11,7 @@ import { useSort } from '../hooks/useSort'
 import { useAuth } from '../services/auth.jsx'
 import { LOGO_TIPOS, comarcas, comissao, erroLogo, getMarcasWinthor, getVendedores, indexBy, validarLogo } from '../services/comissao'
 import { nomeMes } from '../utils/dates'
-import { fmtBRL0, fmtInt, nomeOu, num, pctOf } from '../utils/format'
+import { fmtBRL, fmtInt, nomeOu, num, pctOf } from '../utils/format'
 import { corAtingimento } from '../utils/metas'
 import { sortRows } from '../utils/sort'
 
@@ -104,7 +104,7 @@ export default function MarcasComissao() {
             <div>
               <h1 className="font-display text-2xl font-semibold text-campeiro-900">Marcas da comissão</h1>
               <p className="text-sm text-grafite-card/80">
-                {model.cards.length} marcas participam · representam <b>{model.shareComissao.toFixed(1).replace('.', ',')}%</b> do faturado em {nomeMes(ym)} ({fmtBRL0(model.totalVenda)} em pedidos faturados) · metas mensais
+                {model.cards.length} marcas participam · representam <b>{model.shareComissao.toFixed(1).replace('.', ',')}%</b> do faturado em {nomeMes(ym)} ({fmtBRL(model.totalVenda)} em pedidos faturados) · metas mensais
               </p>
             </div>
             <Segmented label="Ordenar" value={ordem} onChange={setOrdem}
@@ -212,7 +212,7 @@ function MarcaCard({ c, admin, selected, onSelect, onUpload, onRemoveLogo, onRem
         )}
       </div>
       <dl className="mt-3 grid grid-cols-3 gap-2 text-xs">
-        <div><dt className="text-grafite-card/70" title="Pedidos faturados no mês">Faturado total</dt><dd className="font-semibold tabular-nums">{fmtBRL0(c.rk?.VLVENDA)}</dd></div>
+        <div><dt className="text-grafite-card/70" title="Pedidos faturados no mês">Faturado total</dt><dd className="font-semibold tabular-nums">{fmtBRL(c.rk?.VLVENDA)}</dd></div>
         <div><dt className="text-grafite-card/70">Clientes</dt><dd className="font-semibold tabular-nums">{fmtInt(c.rk?.QTCLI)}</dd></div>
         <div><dt className="text-grafite-card/70">Vendedores</dt><dd className="font-semibold tabular-nums">{fmtInt(c.rk?.QTVENDEDORES)}</dd></div>
       </dl>
@@ -222,7 +222,7 @@ function MarcaCard({ c, admin, selected, onSelect, onUpload, onRemoveLogo, onRem
             <div className="text-[11px] text-grafite-card/70" title="Pedidos faturados no mês só dos vendedores que têm meta nesta marca, contra a soma das metas mensais deles. A comissão também conta liberados, montados e bloqueados.">
               Faturado dos {c.nMetas} vendedor(es) com meta × metas mensais · {c.batidas} bateram
             </div>
-            <MetaBar realizado={c.vendaMeta} meta={c.metaVenda} pct={pct} color={corAtingimento(pct)} fmt={fmtBRL0} />
+            <MetaBar realizado={c.vendaMeta} meta={c.metaVenda} pct={pct} color={corAtingimento(pct)} fmt={fmtBRL} />
           </div>
           <div>
             <div className="text-[11px] text-grafite-card/70" title="Clientes do WinThor por vendedor, somados; o relatório de comissão só conta clientes com no mínimo R$ 100,00 na marca somados no mês">
@@ -231,7 +231,7 @@ function MarcaCard({ c, admin, selected, onSelect, onUpload, onRemoveLogo, onRem
             <MetaBar realizado={c.cliMeta} meta={c.metaCli} pct={pctCli} color={corAtingimento(pctCli)} fmt={fmtInt} />
           </div>
           {c.vendaSemMeta > 0.5 && (
-            <p className="text-[11px] text-grafite-card/60">+ {fmtBRL0(c.vendaSemMeta)} vendidos por vendedores sem meta nesta marca</p>
+            <p className="text-[11px] text-grafite-card/60">+ {fmtBRL(c.vendaSemMeta)} vendidos por vendedores sem meta nesta marca</p>
           )}
         </div>
       ) : (
@@ -308,7 +308,7 @@ function DetalheMarca({ c, periodo, metas }) {
             {sortRows(rows, sort).map((r) => (
               <Tr key={r.u} onClick={() => nav({ pathname: `/vendedores/${r.u}`, search })}>
                 <Td align="left" className="font-medium">{r.nome}</Td>
-                <Td align="left"><MetaBar realizado={r.VLVENDA} meta={r.m?.valor_venda} pct={r.pv} color={corAtingimento(r.pv)} fmt={fmtBRL0} /></Td>
+                <Td align="left"><MetaBar realizado={r.VLVENDA} meta={r.m?.valor_venda} pct={r.pv} color={corAtingimento(r.pv)} fmt={fmtBRL} /></Td>
                 <Td align="left"><MetaBar realizado={r.QTCLI} meta={r.m?.meta_cliente} pct={r.pc} color={corAtingimento(r.pc)} fmt={fmtInt} /></Td>
                 <Td>{fmtInt(r.QTCARTEIRA)}</Td>
                 <Td align="left">
@@ -357,7 +357,7 @@ function Candidata({ m, onAdd }) {
         <MarcaLogo src={arq.preview} nome={m.MARCA} size={36} />
         <div className="min-w-0 flex-1">
           <div className="truncate text-sm font-semibold">{m.MARCA}</div>
-          <div className="text-[11px] text-grafite-card/70">cód. {m.CODMARCA} · {m.rk ? `${fmtBRL0(m.rk.VLVENDA)} · ${fmtInt(m.rk.QTCLI)} cli.` : 'sem faturamento no mês'}</div>
+          <div className="text-[11px] text-grafite-card/70">cód. {m.CODMARCA} · {m.rk ? `${fmtBRL(m.rk.VLVENDA)} · ${fmtInt(m.rk.QTCLI)} cli.` : 'sem faturamento no mês'}</div>
         </div>
         <Btn disabled={busy} onClick={async () => { setBusy(true); await onAdd(m, arq.file); setBusy(false) }}>
           <Plus size={14} aria-hidden /> {busy ? '…' : 'Adicionar'}

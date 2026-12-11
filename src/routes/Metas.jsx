@@ -9,7 +9,7 @@ import {
   comarcas, comissao, falhas, getMarcasWinthor, getVendedores, indexBy, salvarMetasMarca, salvarMetasRca,
 } from '../services/comissao'
 import { mesCurto, periodoDoMes, shiftMes, ultimosMeses } from '../utils/dates'
-import { fmtBRL0, fmtCompact, fmtInt, nomeOu, num } from '../utils/format'
+import { fmtBRL, fmtCompact, fmtInt, nomeOu, num } from '../utils/format'
 
 const k = (u, m) => `${u}|${m}`
 const CAMPO = { valor: 'valor_venda', clientes: 'meta_cliente' }
@@ -323,7 +323,7 @@ function Matriz({ model, modo, valorCelula, refCelula, setCelula, dirty, valorRc
                     <MarcaLogo imagemUrl={m.imagemUrl} nome={m.nome} size={28} />
                     <span className="max-w-28 truncate text-xs font-semibold" title={m.nome}>{m.nome}</span>
                     <span className="text-[10px] font-normal tabular-nums text-grafite-card/70">
-                      {modo === 'valor' ? fmtBRL0(totalCol(m)) : fmtInt(totalCol(m))} <span title="soma das referências (pedidos faturados)">/ ref {fmtRef(refCol(m))}</span>
+                      {modo === 'valor' ? fmtBRL(totalCol(m)) : fmtInt(totalCol(m))} <span title="soma das referências (pedidos faturados)">/ ref {fmtRef(refCol(m))}</span>
                     </span>
                   </div>
                 </th>
@@ -335,7 +335,7 @@ function Matriz({ model, modo, valorCelula, refCelula, setCelula, dirty, valorRc
               <tr key={v.codusur} className="hover:bg-campeiro-50/50">
                 <th scope="row" className="sticky left-0 z-10 bg-white px-3 py-1.5 text-left font-medium shadow-[1px_0_0_rgba(37,40,35,.08)]">
                   <div className="max-w-48 truncate" title={v.nome}>{v.nome}</div>
-                  <div className="text-[10px] font-normal text-grafite-card/60">cód. {v.codusur} · {fmtBRL0(v.rk?.VLVENDA)}/mês faturado na referência</div>
+                  <div className="text-[10px] font-normal text-grafite-card/60">cód. {v.codusur} · {fmtBRL(v.rk?.VLVENDA)}/mês faturado na referência</div>
                 </th>
                 <td className="bg-campeiro-50/60 px-2 py-1.5 text-center">
                   <input type="number" min="0" aria-label={`Meta de clientes de ${v.nome}`} value={valorRca(v.codusur)} placeholder="—"

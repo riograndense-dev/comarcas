@@ -12,7 +12,7 @@ import {
   fmtCelular, montarLegenda, normalizarCelular, salvarTelefone, sessao,
 } from '../services/whatsapp'
 import { nomeMes } from '../utils/dates'
-import { atingimento, fmtBRL0, fmtPct, nomeOu } from '../utils/format'
+import { atingimento, fmtBRL, fmtPct, nomeOu } from '../utils/format'
 import { corAtingimento } from '../utils/metas'
 
 // mobile first: alvos de toque >= 44px no celular, compactos a partir de sm
@@ -413,7 +413,7 @@ function ResumoRelatorio({ rel, pct }) {
   return (
     <div className="flex flex-wrap items-center gap-1.5 text-xs">
       <Badge color={corAtingimento(pct)}>{pct == null ? 'sem meta' : fmtPct(pct, 0)}</Badge>
-      <span>{fmtBRL0(rel.comissao_final)}</span>
+      <span>{fmtBRL(rel.comissao_final)}</span>
       {rel.mina_liberada && <Badge>Mapa da Mina</Badge>}
     </div>
   )

@@ -10,7 +10,7 @@ import { useSort } from '../hooks/useSort'
 import { sortRows } from '../utils/sort'
 import { comarcas, comissao, fracaoEsperada, getCurva, getRelatorios, getVendedores, indexBy } from '../services/comissao'
 import { nomeMes } from '../utils/dates'
-import { atingimento, downloadCSV, fmtBRL, fmtBRL0, fmtInt, fmtPct, nomeOu, num, pctOf } from '../utils/format'
+import { atingimento, downloadCSV, fmtBRL, fmtInt, fmtPct, nomeOu, num, pctOf } from '../utils/format'
 import { corAtingimento } from '../utils/metas'
 
 /** Carrega tudo o que o painel cruza: metas (comissao) + vendas (comarcas) + cadastro (WinThor) + relatorios. */
@@ -127,7 +127,7 @@ export default function Painel() {
               <ul className="flex flex-wrap gap-2">
                 {model.semConfig.map((v) => (
                   <li key={v.CODUSUR} className="rounded-full bg-marfim-soft px-3 py-1 text-xs ring-1 ring-grafite/10">
-                    {nomeOu(v.NOME, v.CODUSUR)} · <b>{fmtBRL0(v.VLVENDA)}</b>
+                    {nomeOu(v.NOME, v.CODUSUR)} · <b>{fmtBRL(v.VLVENDA)}</b>
                   </li>
                 ))}
               </ul>
@@ -143,15 +143,15 @@ function Kpis({ t, atual }) {
   const fat = t.fatMeta > 0 ? (t.fatReal / t.fatMeta) * 100 : null
   return (
     <div className={`grid grid-cols-2 gap-3 ${atual ? 'lg:grid-cols-5' : 'lg:grid-cols-4'}`}>
-      <Kpi label="Comissão do mês" icon={BadgeDollarSign} value={fmtBRL0(t.comissao)} hint={`Taxa média ${fmtPct(pctOf(t.comissao, t.fatReal), 2)} · (1,5×P + 3×M)/(P+M)`} />
-      <Kpi label="Faturamento × meta do mês" icon={Receipt} value={fat == null ? 'Sem meta no mês' : fmtPct(fat)} hint={t.fatMeta > 0 ? `${fmtBRL0(t.fatReal)} de ${fmtBRL0(t.fatMeta)}` : `${fmtBRL0(t.fatReal)} vendidos · sem PCMETARCA no mês`} />
+      <Kpi label="Comissão do mês" icon={BadgeDollarSign} value={fmtBRL(t.comissao)} hint={`Taxa média ${fmtPct(pctOf(t.comissao, t.fatReal), 2)} · (1,5×P + 3×M)/(P+M)`} />
+      <Kpi label="Faturamento × meta do mês" icon={Receipt} value={fat == null ? 'Sem meta no mês' : fmtPct(fat)} hint={t.fatMeta > 0 ? `${fmtBRL(t.fatReal)} de ${fmtBRL(t.fatMeta)}` : `${fmtBRL(t.fatReal)} vendidos · sem PCMETARCA no mês`} />
       {atual && (
         <Kpi label="Ritmo até hoje" icon={Receipt} value={t.esperado > 0 ? fmtPct((t.fatReal / t.esperado) * 100) : '—'}
-          hint={t.esperado > 0 ? `Esperado até hoje ${fmtBRL0(t.esperado)} (curva de metas dinâmicas)` : 'Sem curva de metas dinâmicas no mês'} />
+          hint={t.esperado > 0 ? `Esperado até hoje ${fmtBRL(t.esperado)} (curva de metas dinâmicas)` : 'Sem curva de metas dinâmicas no mês'} />
       )}
       <Kpi label="Clientes × meta do mês" icon={Users} value={t.cliMeta > 0 ? fmtPct((t.cliReal / t.cliMeta) * 100) : '—'} hint={`${fmtInt(t.cliReal)} de ${fmtInt(t.cliMeta)} clientes`} />
       <Kpi label="Mapa da Mina liberado" icon={Gem} value={`${t.mina} de ${t.ok}`}
-        hint={`Exige 100% da meta de faturamento e 100% da meta geral de clientes · sem categoria P/M: ${fmtBRL0(t.semCat)}`} />
+        hint={`Exige 100% da meta de faturamento e 100% da meta geral de clientes · sem categoria P/M: ${fmtBRL(t.semCat)}`} />
     </div>
   )
 }
@@ -186,7 +186,7 @@ function GraficoAtingimento({ rows, onSelect, atual }) {
           tooltip: { callbacks: { label: (c) => (met.pct ? fmtPct(c.parsed.x) : fmtBRL(c.parsed.x)) } },
         },
         scales: {
-          x: { beginAtZero: true, ticks: { callback: (v) => (met.pct ? `${v}%` : fmtBRL0(v)) }, grid: { color: 'rgba(37,40,35,.07)' } },
+          x: { beginAtZero: true, ticks: { callback: (v) => (met.pct ? `${v}%` : fmtBRL(v)) }, grid: { color: 'rgba(37,40,35,.07)' } },
           y: { grid: { display: false } },
         },
       },
@@ -275,15 +275,15 @@ function TabelaComissao({ rows, arquivo, logos, onSelect, atual }) {
             r.rel ? (
               <Tr key={r.codusur} onClick={() => onSelect(r.codusur)}>
                 <Td align="left" className="font-medium">{r.nome}<div className="text-[11px] font-normal text-grafite-card/60">cód. {r.codusur}</div></Td>
-                <Td align="left"><MetaBar realizado={r.rel.faturamento.realizado} meta={r.rel.faturamento.meta} pct={r.fat} color={corAtingimento(r.fat)} fmt={fmtBRL0} /></Td>
+                <Td align="left"><MetaBar realizado={r.rel.faturamento.realizado} meta={r.rel.faturamento.meta} pct={r.fat} color={corAtingimento(r.fat)} fmt={fmtBRL} /></Td>
                 {atual && (
                   <Td align="left">
-                    {r.ritmo == null ? '—' : <Badge color={corAtingimento(r.ritmo)} title={`Esperado até hoje: ${fmtBRL0(r.esperado)}`}>{fmtPct(r.ritmo, 0)} do esperado</Badge>}
+                    {r.ritmo == null ? '—' : <Badge color={corAtingimento(r.ritmo)} title={`Esperado até hoje: ${fmtBRL(r.esperado)}`}>{fmtPct(r.ritmo, 0)} do esperado</Badge>}
                   </Td>
                 )}
                 <Td align="left"><MetaBar realizado={r.rel.clientes.realizado} meta={r.rel.clientes.meta} pct={r.cli} color={corAtingimento(r.cli)} fmt={fmtInt} /></Td>
-                <Td>{fmtBRL0(r.rel.venda_proteina)}</Td>
-                <Td>{fmtBRL0(r.rel.venda_mix)}</Td>
+                <Td>{fmtBRL(r.rel.venda_proteina)}</Td>
+                <Td>{fmtBRL(r.rel.venda_mix)}</Td>
                 <Td><MinaDeMarcas liberada={r.rel.mina_liberada} marcas={r.rel.marcas} logos={logos} batidas={r.marcasBatidas} total={r.marcasComMeta} /></Td>
                 <Td>{fmtPct(r.rel.percentual_comissao, 2)}</Td>
                 <Td className="font-semibold text-campeiro-900">{fmtBRL(r.rel.comissao_final)}</Td>

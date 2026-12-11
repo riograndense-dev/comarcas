@@ -1,11 +1,9 @@
 const brl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
-const brl0 = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 })
 const int = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 })
 const compact = new Intl.NumberFormat('pt-BR', { notation: 'compact', maximumFractionDigits: 1 })
 
 export const num = (v) => (v == null || v === '' ? 0 : Number(v) || 0)
 export const fmtBRL = (v) => brl.format(num(v))
-export const fmtBRL0 = (v) => brl0.format(num(v))
 export const fmtInt = (v) => int.format(num(v))
 export const fmtCompact = (v) => compact.format(num(v))
 export const fmtPct = (v, d = 1) => `${num(v).toFixed(d).replace('.', ',')}%`
