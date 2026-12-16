@@ -9,6 +9,12 @@ export const fmtCompact = (v) => compact.format(num(v))
 export const fmtPct = (v, d = 1) => `${num(v).toFixed(d).replace('.', ',')}%`
 export const pctOf = (part, total) => (total > 0 ? (num(part) / total) * 100 : 0)
 
+/**
+ * Margem de lucro (em %) = LUCRO / VLVENDA. Calculada aqui, e nao lida de MARGEM da API,
+ * porque o OpenAPI nao documenta a unidade de MARGEM (fracao ou %). null sem venda.
+ */
+export const margemPct = (lucro, venda) => (num(venda) > 0 ? (num(lucro) / num(venda)) * 100 : null)
+
 export const fmtDate = (iso) => {
   if (!iso) return '-'
   const [y, m, d] = String(iso).slice(0, 10).split('-')

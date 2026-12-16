@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import FiltroMes from '../components/FiltroMes'
 import {
-  Badge, Btn, Card, Empty, ErrorBox, Loading, MarcaLogo, MetaBar, Notice, Segmented, Table, Td, Th, Tr, inputCls,
+  Badge, Btn, Card, Empty, ErrorBox, Loading, MarcaLogo, Margem, MetaBar, Notice, Segmented, Table, Td, Th, Tr, inputCls,
 } from '../components/ui'
 import { useAsync } from '../hooks/useAsync'
 import { useFiltros } from '../hooks/useFiltros'
@@ -11,7 +11,7 @@ import { useSort } from '../hooks/useSort'
 import { useAuth } from '../services/auth.jsx'
 import { LOGO_TIPOS, comarcas, comissao, erroLogo, getMarcasWinthor, getVendedores, indexBy, validarLogo } from '../services/comissao'
 import { nomeMes } from '../utils/dates'
-import { fmtBRL, fmtInt, nomeOu, num, pctOf } from '../utils/format'
+import { fmtBRL, fmtInt, fmtPct, margemPct, nomeOu, num, pctOf } from '../utils/format'
 import { corAtingimento } from '../utils/metas'
 import { sortRows } from '../utils/sort'
 
@@ -67,15 +67,17 @@ export default function MarcasComissao() {
         vendaSemMeta: Math.max(0, num(rk?.VLVENDA) - vendaDeQuemTemMeta),
         batidas: metas.filter((x) => num(x.valor_venda) > 0 && num(celula.get(`${x.codusur}|${x.codmarca}`)?.VLVENDA) >= num(x.valor_venda)).length,
         share: pctOf(rk?.VLVENDA, totalVenda),
+        margem: margemPct(rk?.LUCRO, rk?.VLVENDA),
       }
     })
-    const k = { venda: (c) => num(c.rk?.VLVENDA), metas: (c) => c.nMetas, nome: (c) => c.nome }[ordem]
+    const k = { venda: (c) => num(c.rk?.VLVENDA), margem: (c) => c.margem ?? -Infinity, metas: (c) => c.nMetas, nome: (c) => c.nome }[ordem]
     cards.sort((a, b) => (ordem === 'nome' ? a.nome.localeCompare(b.nome) : k(b) - k(a)))
     const candidatas = data.marcasWt
       .filter((m) => !inscritas.has(String(m.CODMARCA)))
       .map((m) => ({ ...m, rk: rank.get(String(m.CODMARCA)) }))
       .sort((a, b) => num(b.rk?.VLVENDA) - num(a.rk?.VLVENDA) || String(a.MARCA).localeCompare(String(b.MARCA)))
-    return { cards, candidatas, shareComissao: cards.reduce((s, c) => s + c.share, 0), totalVenda }
+    const totalLucro = data.ranking.reduce((s, x) => s + num(x.LUCRO), 0)
+    return { cards, candidatas, shareComissao: cards.reduce((s, c) => s + c.share, 0), totalVenda, totalLucro }
   }, [data, ordem])
 
   /** Executa uma gravacao, mostra o resultado e recarrega. Devolve true se deu certo. */
@@ -104,11 +106,11 @@ export default function MarcasComissao() {
             <div>
               <h1 className="font-display text-2xl font-semibold text-campeiro-900">Marcas da comissão</h1>
               <p className="text-sm text-grafite-card/80">
-                {model.cards.length} marcas participam · representam <b>{model.shareComissao.toFixed(1).replace('.', ',')}%</b> do faturado em {nomeMes(ym)} ({fmtBRL(model.totalVenda)} em pedidos faturados) · metas mensais
+                {model.cards.length} marcas participam · representam <b>{model.shareComissao.toFixed(1).replace('.', ',')}%</b> do faturado em {nomeMes(ym)} ({fmtBRL(model.totalVenda)} em pedidos faturados, margem geral {margemPct(model.totalLucro, model.totalVenda) == null ? '—' : fmtPct(margemPct(model.totalLucro, model.totalVenda))}) · metas mensais
               </p>
             </div>
             <Segmented label="Ordenar" value={ordem} onChange={setOrdem}
-              options={[{ value: 'venda', label: 'Faturado no mês' }, { value: 'metas', label: 'Nº de metas' }, { value: 'nome', label: 'A–Z' }]} />
+              options={[{ value: 'venda', label: 'Faturado no mês' }, { value: 'margem', label: 'Margem' }, { value: 'metas', label: 'Nº de metas' }, { value: 'nome', label: 'A–Z' }]} />
           </header>
           <Notice notice={notice} onClose={() => setNotice(null)} />
 
@@ -211,10 +213,11 @@ function MarcaCard({ c, admin, selected, onSelect, onUpload, onRemoveLogo, onRem
             className="rounded-lg p-1.5 text-grafite-card hover:bg-campeiro-50"><ImagePlus size={16} /></button>
         )}
       </div>
-      <dl className="mt-3 grid grid-cols-3 gap-2 text-xs">
+      <dl className="mt-3 grid grid-cols-4 gap-2 text-xs">
         <div><dt className="text-grafite-card/70" title="Pedidos faturados no mês">Faturado total</dt><dd className="font-semibold tabular-nums">{fmtBRL(c.rk?.VLVENDA)}</dd></div>
         <div><dt className="text-grafite-card/70">Clientes</dt><dd className="font-semibold tabular-nums">{fmtInt(c.rk?.QTCLI)}</dd></div>
         <div><dt className="text-grafite-card/70">Vendedores</dt><dd className="font-semibold tabular-nums">{fmtInt(c.rk?.QTVENDEDORES)}</dd></div>
+        <div><dt className="text-grafite-card/70" title="Lucro / faturado dos pedidos faturados no mês">Margem</dt><dd className="font-semibold"><Margem lucro={c.rk?.LUCRO} venda={c.rk?.VLVENDA} /></dd></div>
       </dl>
       {c.nMetas > 0 ? (
         <div className="mt-2 space-y-1.5">
@@ -286,7 +289,7 @@ function DetalheMarca({ c, periodo, metas }) {
       const m = metas.find((x) => String(x.codusur) === u)
       const pv = num(m?.valor_venda) > 0 ? pctOf(v?.VLVENDA, m.valor_venda) : null
       const pc = num(m?.meta_cliente) > 0 ? pctOf(v?.QTCLI, m.meta_cliente) : null
-      return { u, nome: nomeOu(v?.NOME, u, 'Vendedor'), VLVENDA: num(v?.VLVENDA), QTCLI: num(v?.QTCLI), QTCARTEIRA: num(v?.QTCARTEIRA), m, pv, pc }
+      return { u, nome: nomeOu(v?.NOME, u, 'Vendedor'), VLVENDA: num(v?.VLVENDA), QTCLI: num(v?.QTCLI), QTCARTEIRA: num(v?.QTCARTEIRA), LUCRO: num(v?.LUCRO), margem: margemPct(v?.LUCRO, v?.VLVENDA), m, pv, pc }
     })
   }, [data, metas])
 
@@ -300,6 +303,7 @@ function DetalheMarca({ c, periodo, metas }) {
               <Th align="left" {...th('nome')}>Vendedor</Th>
               <Th align="left" {...th('pv')}>Venda × meta</Th>
               <Th align="left" {...th('pc')}>Clientes × meta</Th>
+              <Th {...th('margem')}>Margem</Th>
               <Th {...th('QTCARTEIRA')}>Carteira</Th>
               <Th align="left">Situação</Th>
             </tr>
@@ -310,6 +314,7 @@ function DetalheMarca({ c, periodo, metas }) {
                 <Td align="left" className="font-medium">{r.nome}</Td>
                 <Td align="left"><MetaBar realizado={r.VLVENDA} meta={r.m?.valor_venda} pct={r.pv} color={corAtingimento(r.pv)} fmt={fmtBRL} /></Td>
                 <Td align="left"><MetaBar realizado={r.QTCLI} meta={r.m?.meta_cliente} pct={r.pc} color={corAtingimento(r.pc)} fmt={fmtInt} /></Td>
+                <Td><Margem lucro={r.LUCRO} venda={r.VLVENDA} /></Td>
                 <Td>{fmtInt(r.QTCARTEIRA)}</Td>
                 <Td align="left">
                   {!r.m ? <Badge color="#c9a516">Vende sem meta</Badge> : !r.VLVENDA ? <Badge color="#ba2020">Meta sem venda</Badge> : r.pv >= 100 ? <Badge>Meta batida</Badge> : <Badge color="#5c615a">Em andamento</Badge>}
@@ -357,7 +362,7 @@ function Candidata({ m, onAdd }) {
         <MarcaLogo src={arq.preview} nome={m.MARCA} size={36} />
         <div className="min-w-0 flex-1">
           <div className="truncate text-sm font-semibold">{m.MARCA}</div>
-          <div className="text-[11px] text-grafite-card/70">cód. {m.CODMARCA} · {m.rk ? `${fmtBRL(m.rk.VLVENDA)} · ${fmtInt(m.rk.QTCLI)} cli.` : 'sem faturamento no mês'}</div>
+          <div className="text-[11px] text-grafite-card/70">cód. {m.CODMARCA} · {m.rk ? `${fmtBRL(m.rk.VLVENDA)} · ${fmtInt(m.rk.QTCLI)} cli.${margemPct(m.rk.LUCRO, m.rk.VLVENDA) == null ? '' : ` · margem ${fmtPct(margemPct(m.rk.LUCRO, m.rk.VLVENDA))}`}` : 'sem faturamento no mês'}</div>
         </div>
         <Btn disabled={busy} onClick={async () => { setBusy(true); await onAdd(m, arq.file); setBusy(false) }}>
           <Plus size={14} aria-hidden /> {busy ? '…' : 'Adicionar'}

@@ -7,7 +7,7 @@ import ChartCanvas from '../components/ChartCanvas'
 import FiltroMes from '../components/FiltroMes'
 import ShareChartCard from '../components/ShareChartCard'
 import {
-  Badge, Btn, Card, Empty, ErrorBox, Kpi, Loading, MarcaLogo, MetaBar, Notice, Segmented, Table, Td, Th, Tr, inputCls,
+  Badge, Btn, Card, Empty, ErrorBox, Kpi, Loading, MarcaLogo, Margem, MetaBar, Notice, Segmented, Table, Td, Th, Tr, inputCls,
 } from '../components/ui'
 import { useAsync } from '../hooks/useAsync'
 import { useFiltros } from '../hooks/useFiltros'
@@ -18,7 +18,7 @@ import {
   salvarCategorias, salvarMetasMarca, salvarMetasRca,
 } from '../services/comissao'
 import { eachDay, nomeMes } from '../utils/dates'
-import { atingimento, fmtBRL, fmtDate, fmtInt, fmtPct, nomeOu, num, pctOf } from '../utils/format'
+import { atingimento, fmtBRL, fmtDate, fmtInt, fmtPct, margemPct, nomeOu, num, pctOf } from '../utils/format'
 import { corAtingimento } from '../utils/metas'
 
 export default function VendedorComissao() {
@@ -94,6 +94,12 @@ export default function VendedorComissao() {
               <p className="text-sm text-grafite-card/80">
                 {nomeMes(ym)} · meta do mês (soma do PCMETARCA) contra a venda do mês{atual ? ', acumulada até hoje' : ''} · filial {rel.codfilial}
                 <span className="block text-xs text-grafite-card/60">Venda da comissão: pedidos liberados, montados, faturados e bloqueados.</span>
+                {vendMarcas?.length > 0 && (
+                  <span className="block text-xs text-grafite-card/80">
+                    Margem de lucro no mês (pedidos faturados, todas as marcas):{' '}
+                    <Margem inline lucro={vendMarcas.reduce((s, x) => s + num(x.LUCRO), 0)} venda={vendMarcas.reduce((s, x) => s + num(x.VLVENDA), 0)} />
+                  </span>
+                )}
               </p>
             </div>
             <PdfButton codusur={codusur} ano={ano} mes={mes} codfilial={codfilial} />
@@ -323,7 +329,7 @@ function MarcasComissao({ codusur, rel, marcasCom, marcasWt, metasMarca, vendMar
         cli: atingimento(cliC),
       }
     })
-    const k = { pct: (c) => c.fat ?? -1, venda: (c) => num(c.fatC.realizado), nome: (c) => c.nome }[ordem]
+    const k = { pct: (c) => c.fat ?? -1, venda: (c) => num(c.fatC.realizado), margem: (c) => margemPct(c.vend?.LUCRO, c.vend?.VLVENDA) ?? -Infinity, nome: (c) => c.nome }[ordem]
     return list.sort((a, b) => (ordem === 'nome' ? k(a).localeCompare(k(b)) : k(b) - k(a)))
   }, [marcasCom, linhas, metas, nomes, vend, ordem])
 
@@ -337,7 +343,7 @@ function MarcasComissao({ codusur, rel, marcasCom, marcasWt, metasMarca, vendMar
         ? `${comMeta.length} de ${cards.length} marcas da comissão com meta para este vendedor · edite direto no card`
         : 'Mapa da Mina bloqueado: é necessário cumprir 100% da meta de faturamento e 100% da meta geral de clientes. Até lá, os cards mostram uma prévia com os pedidos faturados do WinThor (clientes sem o mínimo de R$ 100 na marca).'}
       actions={<Segmented label="Ordenar" value={ordem} onChange={setOrdem}
-        options={[{ value: 'pct', label: '% meta' }, { value: 'venda', label: 'Venda' }, { value: 'nome', label: 'A–Z' }]} />}
+        options={[{ value: 'pct', label: '% meta' }, { value: 'venda', label: 'Venda' }, { value: 'margem', label: 'Margem' }, { value: 'nome', label: 'A–Z' }]} />}
     >
       {cards.length === 0 ? (
         <Empty>Nenhuma marca cadastrada na comissão. Cadastre em <Link className="text-campeiro-600 underline" to="/marcas">Marcas</Link>.</Empty>
@@ -355,7 +361,7 @@ function MarcasComissao({ codusur, rel, marcasCom, marcasWt, metasMarca, vendMar
                     <option value="">Escolha uma marca…</option>
                     {semMeta.map((c) => (
                       <option key={c.codmarca} value={c.codmarca}>
-                        {c.nome}{c.vend ? ` — vendeu ${fmtBRL(c.vend.VLVENDA)} / ${c.vend.QTCLI} cli.` : ' — sem faturamento no mês'}
+                        {c.nome}{c.vend ? ` — vendeu ${fmtBRL(c.vend.VLVENDA)} / ${c.vend.QTCLI} cli.${margemPct(c.vend.LUCRO, c.vend.VLVENDA) == null ? '' : ` / margem ${fmtPct(margemPct(c.vend.LUCRO, c.vend.VLVENDA))}`}` : ' — sem faturamento no mês'}
                       </option>
                     ))}
                   </select>
@@ -423,7 +429,7 @@ function MarcaCard({ c, codusur, onSaved, startEditing = false, onCancel }) {
               <input type="number" min="0" className={`${inputCls} mt-0.5 w-full`} value={mc} onChange={(e) => setMc(e.target.value)} />
             </label>
           </div>
-          {c.vend && <p className="text-[11px] text-grafite-card/70">No mês (faturados): {fmtBRL(c.vend.VLVENDA)} · {fmtInt(c.vend.QTCLI)} clientes · {fmtInt(c.vend.QTPROD)} produtos</p>}
+          {c.vend && <p className="text-[11px] text-grafite-card/70">No mês (faturados): {fmtBRL(c.vend.VLVENDA)} · {fmtInt(c.vend.QTCLI)} clientes · {fmtInt(c.vend.QTPROD)} produtos · margem <Margem inline lucro={c.vend.LUCRO} venda={c.vend.VLVENDA} /></p>}
           <div className="flex flex-wrap gap-2">
             <Btn disabled={busy} onClick={() => save(false)}><Check size={14} aria-hidden /> Salvar</Btn>
             <Btn variant="ghost" disabled={busy} onClick={() => (onCancel ? onCancel() : setEdit(false))}><X size={14} aria-hidden /> Cancelar</Btn>
@@ -436,6 +442,12 @@ function MarcaCard({ c, codusur, onSaved, startEditing = false, onCancel }) {
             <MetaBar realizado={fat.realizado} meta={fat.meta} pct={pf} color={corAtingimento(pf)} fmt={fmtBRL} /></div>
           <div><div className="text-[11px] font-medium uppercase tracking-wide text-grafite-card/70" title="Cliente positivado na marca: no mínimo R$ 100,00 em compras da marca somadas no mês (ex.: R$ 80 no dia 10 + R$ 30 no dia 20 = positivado).">Clientes positivados na marca ⓘ</div>
             <MetaBar realizado={cli.realizado} meta={cli.meta} pct={pc} color={corAtingimento(pc)} fmt={fmtInt} /></div>
+          {c.vend && (
+            <div className="flex justify-between text-[11px] text-grafite-card/70" title="Lucro / faturado dos pedidos faturados da marca no mês (WinThor)">
+              <span className="font-medium uppercase tracking-wide">Margem (faturados)</span>
+              <Margem inline lucro={c.vend.LUCRO} venda={c.vend.VLVENDA} />
+            </div>
+          )}
         </div>
       )}
     </li>

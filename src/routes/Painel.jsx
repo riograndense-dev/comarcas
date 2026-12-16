@@ -1,16 +1,16 @@
-import { AlertTriangle, BadgeDollarSign, Download, Gem, Receipt, Settings2, Users } from 'lucide-react'
+import { AlertTriangle, BadgeDollarSign, Download, Gem, Receipt, Settings2, TrendingUp, Users } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import ChartCanvas from '../components/ChartCanvas'
 import FiltroMes from '../components/FiltroMes'
-import { Badge, Btn, Card, Empty, ErrorBox, Kpi, Loading, MarcaLogo, MetaBar, Segmented, Table, Td, Th, Tr } from '../components/ui'
+import { Badge, Btn, Card, Empty, ErrorBox, Kpi, Loading, MarcaLogo, Margem, MetaBar, Segmented, Table, Td, Th, Tr } from '../components/ui'
 import { useAsync } from '../hooks/useAsync'
 import { useFiltros } from '../hooks/useFiltros'
 import { useSort } from '../hooks/useSort'
 import { sortRows } from '../utils/sort'
 import { comarcas, comissao, fracaoEsperada, getCurva, getRelatorios, getVendedores, indexBy } from '../services/comissao'
 import { nomeMes } from '../utils/dates'
-import { atingimento, downloadCSV, fmtBRL, fmtInt, fmtPct, nomeOu, num, pctOf } from '../utils/format'
+import { atingimento, downloadCSV, fmtBRL, fmtInt, fmtPct, margemPct, nomeOu, num, pctOf } from '../utils/format'
 import { corAtingimento } from '../utils/metas'
 
 /** Carrega tudo o que o painel cruza: metas (comissao) + vendas (comarcas) + cadastro (WinThor) + relatorios. */
@@ -85,6 +85,9 @@ export default function Painel() {
         mina: okRows.filter((r) => r.rel.mina_liberada).length,
         ok: okRows.length,
         esperado: okRows.some((r) => r.esperado != null) ? sum((r) => r.esperado) : null,
+        // margem: pedidos faturados do WinThor (ranking), todos os vendedores do filtro
+        lucro: d.ranking.vendedores.reduce((s, v) => s + num(v.LUCRO), 0),
+        vendaWt: d.ranking.vendedores.reduce((s, v) => s + num(v.VLVENDA), 0),
       },
       logos: new Map(d.marcasCom.map((m) => [m.codmarca, m.imagem_url])),
     }
@@ -127,7 +130,7 @@ export default function Painel() {
               <ul className="flex flex-wrap gap-2">
                 {model.semConfig.map((v) => (
                   <li key={v.CODUSUR} className="rounded-full bg-marfim-soft px-3 py-1 text-xs ring-1 ring-grafite/10">
-                    {nomeOu(v.NOME, v.CODUSUR)} · <b>{fmtBRL(v.VLVENDA)}</b>
+                    {nomeOu(v.NOME, v.CODUSUR)} · <b>{fmtBRL(v.VLVENDA)}</b> · margem <Margem inline lucro={v.LUCRO} venda={v.VLVENDA} />
                   </li>
                 ))}
               </ul>
@@ -142,7 +145,7 @@ export default function Painel() {
 function Kpis({ t, atual }) {
   const fat = t.fatMeta > 0 ? (t.fatReal / t.fatMeta) * 100 : null
   return (
-    <div className={`grid grid-cols-2 gap-3 ${atual ? 'lg:grid-cols-5' : 'lg:grid-cols-4'}`}>
+    <div className={`grid grid-cols-2 gap-3 ${atual ? 'lg:grid-cols-6' : 'lg:grid-cols-5'}`}>
       <Kpi label="Comissão do mês" icon={BadgeDollarSign} value={fmtBRL(t.comissao)} hint={`Taxa média ${fmtPct(pctOf(t.comissao, t.fatReal), 2)} · (1,5×P + 3×M)/(P+M)`} />
       <Kpi label="Faturamento × meta do mês" icon={Receipt} value={fat == null ? 'Sem meta no mês' : fmtPct(fat)} hint={t.fatMeta > 0 ? `${fmtBRL(t.fatReal)} de ${fmtBRL(t.fatMeta)}` : `${fmtBRL(t.fatReal)} vendidos · sem PCMETARCA no mês`} />
       {atual && (
@@ -150,6 +153,8 @@ function Kpis({ t, atual }) {
           hint={t.esperado > 0 ? `Esperado até hoje ${fmtBRL(t.esperado)} (curva de metas dinâmicas)` : 'Sem curva de metas dinâmicas no mês'} />
       )}
       <Kpi label="Clientes × meta do mês" icon={Users} value={t.cliMeta > 0 ? fmtPct((t.cliReal / t.cliMeta) * 100) : '—'} hint={`${fmtInt(t.cliReal)} de ${fmtInt(t.cliMeta)} clientes`} />
+      <Kpi label="Margem de lucro" icon={TrendingUp} value={margemPct(t.lucro, t.vendaWt) == null ? '—' : fmtPct(margemPct(t.lucro, t.vendaWt))}
+        hint={`Lucro ${fmtBRL(t.lucro)} sobre ${fmtBRL(t.vendaWt)} em pedidos faturados (WinThor)`} />
       <Kpi label="Mapa da Mina liberado" icon={Gem} value={`${t.mina} de ${t.ok}`}
         hint={`Exige 100% da meta de faturamento e 100% da meta geral de clientes · sem categoria P/M: ${fmtBRL(t.semCat)}`} />
     </div>
@@ -235,6 +240,7 @@ function TabelaComissao({ rows, arquivo, logos, onSelect, atual }) {
       proteina: num(r.rel?.venda_proteina),
       mix: num(r.rel?.venda_mix),
       marcas: r.marcasComMeta ? r.marcasBatidas / r.marcasComMeta : null,
+      margem: margemPct(r.rk?.LUCRO, r.rk?.VLVENDA),
       pct: num(r.rel?.percentual_comissao),
       comissao: r.rel ? num(r.rel.comissao_final) : null,
     })[k]
@@ -249,6 +255,9 @@ function TabelaComissao({ rows, arquivo, logos, onSelect, atual }) {
       { label: 'Clientes', value: (r) => r.rel.clientes.realizado },
       { label: 'Venda proteína', value: (r) => r.rel.venda_proteina },
       { label: 'Venda mix', value: (r) => r.rel.venda_mix },
+      { label: 'Faturado WinThor', value: (r) => num(r.rk?.VLVENDA) },
+      { label: 'Lucro', value: (r) => num(r.rk?.LUCRO) },
+      { label: 'Margem %', value: (r) => margemPct(r.rk?.LUCRO, r.rk?.VLVENDA)?.toFixed(2).replace('.', ',') ?? '' },
       { label: '% comissão', value: (r) => r.rel.percentual_comissao },
       { label: 'Comissão final', value: (r) => r.rel.comissao_final },
       { label: 'Mapa da Mina liberado', value: (r) => (r.rel.mina_liberada ? 'Sim' : 'Não') },
@@ -266,6 +275,7 @@ function TabelaComissao({ rows, arquivo, logos, onSelect, atual }) {
             <Th {...th('proteina')}>Proteína</Th>
             <Th {...th('mix')}>Mix</Th>
             <Th {...th('marcas')}>Mapa da Mina</Th>
+            <Th {...th('margem')}>Margem</Th>
             <Th {...th('pct')}>% com.</Th>
             <Th {...th('comissao')}>Comissão</Th>
           </tr>
@@ -285,13 +295,14 @@ function TabelaComissao({ rows, arquivo, logos, onSelect, atual }) {
                 <Td>{fmtBRL(r.rel.venda_proteina)}</Td>
                 <Td>{fmtBRL(r.rel.venda_mix)}</Td>
                 <Td><MinaDeMarcas liberada={r.rel.mina_liberada} marcas={r.rel.marcas} logos={logos} batidas={r.marcasBatidas} total={r.marcasComMeta} /></Td>
+                <Td><Margem lucro={r.rk?.LUCRO} venda={r.rk?.VLVENDA} /></Td>
                 <Td>{fmtPct(r.rel.percentual_comissao, 2)}</Td>
                 <Td className="font-semibold text-campeiro-900">{fmtBRL(r.rel.comissao_final)}</Td>
               </Tr>
             ) : (
               <Tr key={r.codusur}>
                 <Td align="left" className="font-medium">{r.nome}</Td>
-                <Td align="left" className="text-pampa-600" colSpan={atual ? 8 : 7}>
+                <Td align="left" className="text-pampa-600" colSpan={atual ? 9 : 8}>
                   <span className="inline-flex items-center gap-1 text-xs"><AlertTriangle size={14} aria-hidden /> Relatório indisponível: {r.erro}</span>
                 </Td>
               </Tr>

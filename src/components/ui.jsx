@@ -1,6 +1,6 @@
 import { ArrowDownRight, ArrowUpRight, Loader2, Minus } from 'lucide-react'
 import { useLogoMarca } from '../hooks/useLogoMarca'
-import { fmtPct } from '../utils/format'
+import { fmtBRL, fmtPct, margemPct } from '../utils/format'
 
 export const PALETTE = [
   '#4f7d42', '#d9ca29', '#9c1210', '#709d61', '#252823', '#b7d88e',
@@ -162,6 +162,20 @@ export function Badge({ children, color = '#4f7d42', title }) {
       style={{ color, background: `${color}1a`, boxShadow: `inset 0 0 0 1px ${color}40` }}
     >
       {children}
+    </span>
+  )
+}
+
+/** Margem de lucro (LUCRO / VLVENDA) com o lucro em R$ embaixo; negativa em vermelho. */
+export function Margem({ lucro, venda, inline = false }) {
+  const m = margemPct(lucro, venda)
+  if (m == null) return <span className="text-grafite-card/50">—</span>
+  const color = m < 0 ? RED : undefined
+  if (inline) return <span className="tabular-nums" style={{ color }}>{fmtPct(m)} · {fmtBRL(lucro)}</span>
+  return (
+    <span className="inline-flex flex-col items-end tabular-nums" title={`Lucro ${fmtBRL(lucro)} sobre ${fmtBRL(venda)} faturados`}>
+      <b style={{ color }}>{fmtPct(m)}</b>
+      <span className="text-[11px] font-normal text-grafite-card/60">{fmtBRL(lucro)}</span>
     </span>
   )
 }
