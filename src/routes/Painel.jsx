@@ -13,6 +13,8 @@ import { nomeMes } from '../utils/dates'
 import { atingimento, downloadCSV, fmtBRL, fmtInt, fmtPct, margemPct, nomeOu, num, pctOf } from '../utils/format'
 import { corAtingimento } from '../utils/metas'
 
+const temMeta = (x) => num(x.faturamento.meta) > 0 || num(x.clientes.meta) > 0
+
 /** Carrega tudo o que o painel cruza: metas (comissao) + vendas (comarcas) + cadastro (WinThor) + relatorios. */
 async function carregar(periodo, ano, mes, atual) {
   const [vendedores, ranking, metasRca, metasMarca, marcasCom, curvas] = await Promise.all([
@@ -49,7 +51,7 @@ export default function Painel() {
       if (!ok) return { codusur, nome: nomeOu(nome, codusur), erro: err?.message || 'falha', rk }
       const fat = atingimento(rel.faturamento)
       const cli = atingimento(rel.clientes)
-      const marcasComMeta = rel.marcas.filter((x) => num(x.faturamento.meta) > 0)
+      const marcasComMeta = rel.marcas.filter(temMeta)
       // ritmo (so no mes corrente): faturamento da comissao x meta esperada ate hoje pela curva de metas dinamicas
       const fr = atual ? fracaoEsperada(d.curvas.get(codusur), ate) : null
       const esperado = fr != null && num(rel.faturamento.meta) > 0 ? num(rel.faturamento.meta) * fr : null
@@ -60,7 +62,8 @@ export default function Painel() {
         esperado,
         ritmo: esperado > 0 ? (num(rel.faturamento.realizado) / esperado) * 100 : null,
         proteinaPct: pctOf(rel.venda_proteina, num(rel.venda_proteina) + num(rel.venda_mix)),
-        marcasBatidas: marcasComMeta.filter((x) => atingimento(x.faturamento) >= 100).length,
+        // regra na API: todas as metas da marca (faturamento e clientes) cumpridas
+        marcasBatidas: num(rel.marcas_batidas),
         marcasComMeta: marcasComMeta.length,
       }
     })
@@ -75,6 +78,10 @@ export default function Painel() {
       semConfig,
       tot: {
         comissao: sum((r) => r.rel.comissao_final),
+        comissaoBase: sum((r) => r.rel.comissao_base ?? r.rel.comissao_final),
+        batidas: sum((r) => r.marcasBatidas),
+        bonus: sum((r) => r.rel.bonus_marcas),
+        bonusAplicado: sum((r) => r.rel.bonus_aplicado),
         fatMeta: sum((r) => r.rel.faturamento.meta),
         fatReal: sum((r) => r.rel.faturamento.realizado),
         cliMeta: sum((r) => r.rel.clientes.meta),
@@ -145,8 +152,10 @@ export default function Painel() {
 function Kpis({ t, atual }) {
   const fat = t.fatMeta > 0 ? (t.fatReal / t.fatMeta) * 100 : null
   return (
-    <div className={`grid grid-cols-2 gap-3 ${atual ? 'lg:grid-cols-6' : 'lg:grid-cols-5'}`}>
-      <Kpi label="Comissão do mês" icon={BadgeDollarSign} value={fmtBRL(t.comissao)} hint={`Taxa média ${fmtPct(pctOf(t.comissao, t.fatReal), 2)} · (1,5×P + 3×M)/(P+M)`} />
+    <div className={`grid grid-cols-2 gap-3 ${atual ? 'lg:grid-cols-4' : 'lg:grid-cols-3'}`}>
+      <Kpi label="Comissão do mês" icon={BadgeDollarSign} value={fmtBRL(t.comissao)} hint={`${fmtBRL(t.comissaoBase)} sobre vendas (taxa média ${fmtPct(pctOf(t.comissaoBase, t.fatReal), 2)}) + ${fmtBRL(t.bonusAplicado)} de bônus`} />
+      <Kpi label="Bônus por marca batida" icon={Gem} value={fmtBRL(t.bonus)}
+        hint={`${fmtInt(t.batidas)} metas de marca batidas · liberado ${fmtBRL(t.bonusAplicado)} · bloqueado ${fmtBRL(t.bonus - t.bonusAplicado)}`} />
       <Kpi label="Faturamento × meta do mês" icon={Receipt} value={fat == null ? 'Sem meta no mês' : fmtPct(fat)} hint={t.fatMeta > 0 ? `${fmtBRL(t.fatReal)} de ${fmtBRL(t.fatMeta)}` : `${fmtBRL(t.fatReal)} vendidos · sem PCMETARCA no mês`} />
       {atual && (
         <Kpi label="Ritmo até hoje" icon={Receipt} value={t.esperado > 0 ? fmtPct((t.fatReal / t.esperado) * 100) : '—'}
@@ -202,7 +211,7 @@ function GraficoAtingimento({ rows, onSelect, atual }) {
   return (
     <Card
       title={`${met.label} por vendedor`}
-      subtitle={met.pct ? 'Atingimento da meta — vermelho < 70%, amarelo < 100%, verde ≥ 100%. Clique para abrir o vendedor.' : 'Comissão final calculada pelo relatório. Clique para abrir o vendedor.'}
+      subtitle={met.pct ? 'Atingimento da meta — vermelho < 70%, amarelo < 100%, verde ≥ 100%. Clique para abrir o vendedor.' : 'Comissão final (com o bônus por marca liberado). Clique para abrir o vendedor.'}
       actions={<Segmented label="Métrica" value={m} onChange={setM} options={Object.entries(METRICAS).filter(([, x]) => atual || !x.soAtual).map(([value, x]) => ({ value, label: x.label }))} />}
     >
       <ChartCanvas config={config} height={Math.max(260, sorted.length * 28 + 50)} label={`${met.label} por vendedor`} />
@@ -242,6 +251,7 @@ function TabelaComissao({ rows, arquivo, logos, onSelect, atual }) {
       marcas: r.marcasComMeta ? r.marcasBatidas / r.marcasComMeta : null,
       margem: margemPct(r.rk?.LUCRO, r.rk?.VLVENDA),
       pct: num(r.rel?.percentual_comissao),
+      bonus: r.rel ? num(r.rel.bonus_marcas) : null,
       comissao: r.rel ? num(r.rel.comissao_final) : null,
     })[k]
   const sorted = sortRows(rows, sort, get)
@@ -259,6 +269,10 @@ function TabelaComissao({ rows, arquivo, logos, onSelect, atual }) {
       { label: 'Lucro', value: (r) => num(r.rk?.LUCRO) },
       { label: 'Margem %', value: (r) => margemPct(r.rk?.LUCRO, r.rk?.VLVENDA)?.toFixed(2).replace('.', ',') ?? '' },
       { label: '% comissão', value: (r) => r.rel.percentual_comissao },
+      { label: 'Comissão sobre vendas', value: (r) => r.rel.comissao_base },
+      { label: 'Marcas batidas', value: (r) => r.marcasBatidas },
+      { label: 'Bônus por marca', value: (r) => r.rel.bonus_marcas },
+      { label: 'Bônus somado', value: (r) => r.rel.bonus_aplicado },
       { label: 'Comissão final', value: (r) => r.rel.comissao_final },
       { label: 'Mapa da Mina liberado', value: (r) => (r.rel.mina_liberada ? 'Sim' : 'Não') },
     ])
@@ -277,6 +291,7 @@ function TabelaComissao({ rows, arquivo, logos, onSelect, atual }) {
             <Th {...th('marcas')}>Mapa da Mina</Th>
             <Th {...th('margem')}>Margem</Th>
             <Th {...th('pct')}>% com.</Th>
+            <Th {...th('bonus')}>Bônus marcas</Th>
             <Th {...th('comissao')}>Comissão</Th>
           </tr>
         </thead>
@@ -294,15 +309,16 @@ function TabelaComissao({ rows, arquivo, logos, onSelect, atual }) {
                 <Td align="left"><MetaBar realizado={r.rel.clientes.realizado} meta={r.rel.clientes.meta} pct={r.cli} color={corAtingimento(r.cli)} fmt={fmtInt} /></Td>
                 <Td>{fmtBRL(r.rel.venda_proteina)}</Td>
                 <Td>{fmtBRL(r.rel.venda_mix)}</Td>
-                <Td><MinaDeMarcas liberada={r.rel.mina_liberada} marcas={r.rel.marcas} logos={logos} batidas={r.marcasBatidas} total={r.marcasComMeta} /></Td>
+                <Td><MinaDeMarcas marcas={r.rel.marcas} logos={logos} batidas={r.marcasBatidas} total={r.marcasComMeta} /></Td>
                 <Td><Margem lucro={r.rk?.LUCRO} venda={r.rk?.VLVENDA} /></Td>
                 <Td>{fmtPct(r.rel.percentual_comissao, 2)}</Td>
+                <Td><BonusMarcas rel={r.rel} /></Td>
                 <Td className="font-semibold text-campeiro-900">{fmtBRL(r.rel.comissao_final)}</Td>
               </Tr>
             ) : (
               <Tr key={r.codusur}>
                 <Td align="left" className="font-medium">{r.nome}</Td>
-                <Td align="left" className="text-pampa-600" colSpan={atual ? 9 : 8}>
+                <Td align="left" className="text-pampa-600" colSpan={atual ? 10 : 9}>
                   <span className="inline-flex items-center gap-1 text-xs"><AlertTriangle size={14} aria-hidden /> Relatório indisponível: {r.erro}</span>
                 </Td>
               </Tr>
@@ -314,21 +330,40 @@ function TabelaComissao({ rows, arquivo, logos, onSelect, atual }) {
   )
 }
 
-/** Logos das marcas do relatorio, com contorno pela cor do atingimento da meta da marca. */
-function MinaDeMarcas({ liberada, marcas, logos, batidas, total }) {
-  // com a mina bloqueada o relatorio nao detalha as marcas (marcas = [])
-  if (!liberada) return <Badge color="#5c615a" title="Mapa da Mina bloqueado: é necessário cumprir 100% da meta de faturamento e 100% da meta geral de clientes.">Bloqueado</Badge>
-  const comMeta = marcas.filter((x) => num(x.faturamento.meta) > 0)
+/** Bonus por marca batida: valor sempre visivel, com o status (so entra na comissao com as metas gerais batidas). */
+function BonusMarcas({ rel }) {
+  const n = num(rel.marcas_batidas)
+  return (
+    <div className="flex flex-col items-end gap-1 tabular-nums">
+      <span className={rel.mina_liberada ? 'font-semibold' : 'text-grafite-card/70'}>{fmtBRL(rel.bonus_marcas)}</span>
+      <span className="text-[11px] text-grafite-card/80">{n} × {fmtBRL(rel.bonus_por_marca)}</span>
+      <StatusMina liberada={rel.mina_liberada} />
+    </div>
+  )
+}
+
+const StatusMina = ({ liberada }) =>
+  liberada
+    ? <Badge title="Metas gerais batidas: o bônus por marca está somado à comissão.">Liberado</Badge>
+    : <Badge color="#5c615a" title="Bônus não somado à comissão: é necessário cumprir 100% da meta de faturamento e 100% da meta geral de clientes.">Bloqueado</Badge>
+
+/** Logos das marcas do relatorio, com contorno pela cor do atingimento da meta da marca. Sempre visiveis, mesmo bloqueado. */
+function MinaDeMarcas({ marcas, logos, batidas, total }) {
+  const comMeta = marcas.filter(temMeta)
   const max = 6
   if (!comMeta.length) return '—'
   return (
     <div className="flex flex-col items-end gap-1">
       <div className="flex -space-x-1">
         {comMeta.slice(0, max).map((x) => {
-          const p = atingimento(x.faturamento)
+          // o contorno segue a meta mais atrasada da marca (faturamento ou clientes)
+          const p = Math.min(...[x.faturamento, x.clientes].filter((c) => num(c.meta) > 0).map(atingimento))
           return (
             <MarcaLogo key={x.codmarca} imagemUrl={logos.get(x.codmarca)} nome={x.marca} size={22} ring={corAtingimento(p)}
-              title={`${nomeOu(x.marca, x.codmarca, 'Marca')}: ${fmtPct(p, 0)} da meta`} />
+              title={`${nomeOu(x.marca, x.codmarca, 'Marca')}: ${[
+                num(x.faturamento.meta) > 0 && `faturamento ${fmtPct(atingimento(x.faturamento), 0)}`,
+                num(x.clientes.meta) > 0 && `clientes ${fmtPct(atingimento(x.clientes), 0)}`,
+              ].filter(Boolean).join(', ')} da meta${x.meta_batida ? ' · batida' : ''}`} />
           )
         })}
         {comMeta.length > max && <span className="grid h-[22px] place-items-center px-1 text-[10px] text-grafite-card/70">+{comMeta.length - max}</span>}

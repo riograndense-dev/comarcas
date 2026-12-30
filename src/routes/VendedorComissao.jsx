@@ -171,9 +171,19 @@ function Kpis({ rel }) {
   const sem = num(rel.venda_sem_categoria)
   const pm = num(rel.venda_proteina) + num(rel.venda_mix) + sem
   return (
-    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+    <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
       <Kpi label="Comissão final" icon={BadgeDollarSign} value={fmtBRL(rel.comissao_final)}
-        hint={`${fmtPct(rel.percentual_comissao, 2)} sobre ${fmtBRL(rel.faturamento.realizado)} · (1,5×P + 3×M)/(P+M)`} />
+        hint={`${fmtPct(rel.percentual_comissao, 2)} sobre ${fmtBRL(rel.faturamento.realizado)} = ${fmtBRL(rel.comissao_base ?? rel.comissao_final)} + ${fmtBRL(rel.bonus_aplicado)} de bônus`} />
+      <div className="rounded-xl2 bg-white/70 p-4 shadow-card ring-1 ring-grafite/5">
+        <div className="mb-1 flex items-center justify-between text-xs font-medium uppercase tracking-wide text-grafite-card/80">
+          Bônus por marca <Gem size={16} className="text-campeiro-500" aria-hidden />
+        </div>
+        <div className="font-display text-2xl font-semibold text-campeiro-900">{fmtBRL(rel.bonus_marcas)}</div>
+        <div className="mb-1.5 text-xs text-grafite-card/80">{fmtInt(rel.marcas_batidas)} marcas batidas × {fmtBRL(rel.bonus_por_marca)}</div>
+        {rel.mina_liberada
+          ? <Badge title="Metas gerais batidas.">Liberado · somado à comissão</Badge>
+          : <Badge color="#5c615a" title="É necessário cumprir 100% da meta de faturamento e 100% da meta geral de clientes.">Bloqueado · não somado</Badge>}
+      </div>
       <div className="rounded-xl2 bg-white/70 p-4 shadow-card ring-1 ring-grafite/5">
         <div className="mb-1 flex items-center justify-between text-xs font-medium uppercase tracking-wide text-grafite-card/80">
           Faturamento <Receipt size={16} className="text-campeiro-500" aria-hidden />
@@ -312,7 +322,7 @@ function MarcasComissao({ codusur, rel, marcasCom, marcasWt, metasMarca, vendMar
       const l = linhas.get(String(mc.codmarca))
       const meta = metas.get(String(mc.codmarca))
       const v = vend.get(String(mc.codmarca))
-      // fonte oficial: marcas[] do relatorio (so vem com a mina liberada); sem ela, previa pelo WinThor
+      // fonte oficial: marcas[] do relatorio (vem mesmo com a mina bloqueada); sem ela, previa pelo WinThor
       const fatC = l?.faturamento ?? { meta: meta?.valor_venda ?? null, realizado: num(v?.VLVENDA) }
       const cliC = l?.clientes ?? { meta: meta?.meta_cliente ?? null, realizado: num(v?.QTCLI) }
       return {
@@ -341,7 +351,7 @@ function MarcasComissao({ codusur, rel, marcasCom, marcasWt, metasMarca, vendMar
       title="Metas por marca"
       subtitle={rel.mina_liberada
         ? `${comMeta.length} de ${cards.length} marcas da comissão com meta para este vendedor · edite direto no card`
-        : 'Mapa da Mina bloqueado: é necessário cumprir 100% da meta de faturamento e 100% da meta geral de clientes. Até lá, os cards mostram uma prévia com os pedidos faturados do WinThor (clientes sem o mínimo de R$ 100 na marca).'}
+        : 'Bônus bloqueado: é necessário cumprir 100% da meta de faturamento e 100% da meta geral de clientes para somar o bônus das marcas batidas à comissão.'}
       actions={<Segmented label="Ordenar" value={ordem} onChange={setOrdem}
         options={[{ value: 'pct', label: '% meta' }, { value: 'venda', label: 'Venda' }, { value: 'margem', label: 'Margem' }, { value: 'nome', label: 'A–Z' }]} />}
     >
@@ -350,7 +360,7 @@ function MarcasComissao({ codusur, rel, marcasCom, marcasWt, metasMarca, vendMar
       ) : (
         <>
           <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {comMeta.map((c) => <MarcaCard key={c.codmarca} c={c} codusur={codusur} onSaved={onSaved} />)}
+            {comMeta.map((c) => <MarcaCard key={c.codmarca} c={c} rel={rel} codusur={codusur} onSaved={onSaved} />)}
           </ul>
           {semMeta.length > 0 && (
             <div className="mt-4 rounded-lg bg-marfim-soft p-3 ring-1 ring-grafite/5">
@@ -369,7 +379,7 @@ function MarcasComissao({ codusur, rel, marcasCom, marcasWt, metasMarca, vendMar
               </div>
               {adding && (
                 <ul className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                  <MarcaCard key={adding} c={semMeta.find((c) => String(c.codmarca) === adding)} codusur={codusur} startEditing
+                  <MarcaCard key={adding} c={semMeta.find((c) => String(c.codmarca) === adding)} rel={rel} codusur={codusur} startEditing
                     onSaved={(r, t) => { setAdding(''); onSaved(r, t) }} onCancel={() => setAdding('')} />
                 </ul>
               )}
@@ -381,7 +391,7 @@ function MarcasComissao({ codusur, rel, marcasCom, marcasWt, metasMarca, vendMar
   )
 }
 
-function MarcaCard({ c, codusur, onSaved, startEditing = false, onCancel }) {
+function MarcaCard({ c, rel, codusur, onSaved, startEditing = false, onCancel }) {
   const [edit, setEdit] = useState(startEditing)
   const [vv, setVv] = useState(c.meta?.valor_venda ?? Math.round(num(c.vend?.VLVENDA)))
   const [mc, setMc] = useState(c.meta?.meta_cliente ?? num(c.vend?.QTCLI))
@@ -407,8 +417,9 @@ function MarcaCard({ c, codusur, onSaved, startEditing = false, onCancel }) {
           <div className="truncate font-semibold">{c.nome}</div>
           <div className="text-[11px] text-grafite-card/70">
             cód. {c.codmarca}
+            {c.linha?.meta_batida && <span className="ml-1.5"><Badge title="Metas de faturamento e de clientes da marca cumpridas.">meta batida · +{fmtBRL(rel.bonus_por_marca)}{rel.mina_liberada ? '' : ' (bloqueado)'}</Badge></span>}
             {c.previa && c.meta && (
-              <span className="ml-1.5" title="Mapa da Mina bloqueado: o relatório não detalha as marcas. Venda e clientes vêm dos pedidos faturados do WinThor, e os clientes contam sem o mínimo de R$ 100 na marca.">
+              <span className="ml-1.5" title="O relatório não trouxe esta marca. Venda e clientes vêm dos pedidos faturados do WinThor, e os clientes contam sem o mínimo de R$ 100 na marca.">
                 <Badge color="#c9a516">prévia (faturados)</Badge>
               </span>
             )}

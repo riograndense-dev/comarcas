@@ -1,4 +1,4 @@
-// '/api' passa pelo proxy (Vite em dev, Netlify em producao): cookies de sessao ficam no mesmo site do front
+// dev: '/api' passa pelo proxy do Vite (.env). Producao: URL absoluta da API (.env.production), lida no build
 const BASE = import.meta.env.VITE_API_URL || '/api'
 
 /*

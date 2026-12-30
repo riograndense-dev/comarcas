@@ -24,4 +24,11 @@ npm run dev     # proxy /api -> VITE_API_TARGET (.env)
 npm run build
 ```
 
+**Deploy (Vercel):** o build de produção usa `VITE_API_URL` de `.env.production` (URL absoluta da API) e o navegador
+chama a API direto. Uma variável `VITE_API_URL` cadastrada no painel da Vercel tem prioridade sobre o arquivo.
+O `vercel.json` devolve o `index.html` nas rotas da SPA.
+
+**Bônus por marca:** cada meta de marca batida (faturamento e clientes da marca) vale R$ 70, somados à comissão final só
+com as metas gerais batidas. O cálculo vem da API; o painel mostra o valor mesmo bloqueado.
+
 Respostas do backend: [pedido.md](pedido.md). Pedido do envio por WhatsApp: [pedido-whatsapp.md](pedido-whatsapp.md).
