@@ -125,7 +125,7 @@ export default function Painel() {
           ) : (
             <>
               <GraficoAtingimento atual={atual} rows={model.rows.filter((r) => r.rel)} onSelect={(c) => nav({ pathname: `/vendedores/${c}`, search })} />
-              <TabelaComissao atual={atual} rows={model.rows} arquivo={`comissao_${ym}.csv`} logos={model.logos} onSelect={(c) => nav({ pathname: `/vendedores/${c}`, search })} />
+              <TabelaComissao rows={model.rows} arquivo={`comissao_${ym}.csv`} logos={model.logos} onSelect={(c) => nav({ pathname: `/vendedores/${c}`, search })} />
             </>
           )}
           {model.semConfig.length > 0 && (
@@ -238,14 +238,13 @@ const linha100 = {
   },
 }
 
-function TabelaComissao({ rows, arquivo, logos, onSelect, atual }) {
+function TabelaComissao({ rows, arquivo, logos, onSelect }) {
   const [sort, th] = useSort('comissao')
   const get = (r, k) =>
     ({
       nome: r.nome,
       fat: r.fat,
       cli: r.cli,
-      ritmo: r.ritmo,
       proteina: num(r.rel?.venda_proteina),
       mix: num(r.rel?.venda_mix),
       marcas: r.marcasComMeta ? r.marcasBatidas / r.marcasComMeta : null,
@@ -284,7 +283,6 @@ function TabelaComissao({ rows, arquivo, logos, onSelect, atual }) {
           <tr>
             <Th align="left" {...th('nome')}>Vendedor</Th>
             <Th align="left" {...th('fat')}>Faturamento</Th>
-            {atual && <Th align="left" {...th('ritmo')}>Ritmo</Th>}
             <Th align="left" {...th('cli')}>Clientes</Th>
             <Th {...th('proteina')}>Proteína</Th>
             <Th {...th('mix')}>Mix</Th>
@@ -301,11 +299,6 @@ function TabelaComissao({ rows, arquivo, logos, onSelect, atual }) {
               <Tr key={r.codusur} onClick={() => onSelect(r.codusur)}>
                 <Td align="left" className="font-medium">{r.nome}<div className="text-[11px] font-normal text-grafite-card/60">cód. {r.codusur}</div></Td>
                 <Td align="left"><MetaBar realizado={r.rel.faturamento.realizado} meta={r.rel.faturamento.meta} pct={r.fat} color={corAtingimento(r.fat)} fmt={fmtBRL} /></Td>
-                {atual && (
-                  <Td align="left">
-                    {r.ritmo == null ? '—' : <Badge color={corAtingimento(r.ritmo)} title={`Esperado até hoje: ${fmtBRL(r.esperado)}`}>{fmtPct(r.ritmo, 0)} do esperado</Badge>}
-                  </Td>
-                )}
                 <Td align="left"><MetaBar realizado={r.rel.clientes.realizado} meta={r.rel.clientes.meta} pct={r.cli} color={corAtingimento(r.cli)} fmt={fmtInt} /></Td>
                 <Td>{fmtBRL(r.rel.venda_proteina)}</Td>
                 <Td>{fmtBRL(r.rel.venda_mix)}</Td>
@@ -318,7 +311,7 @@ function TabelaComissao({ rows, arquivo, logos, onSelect, atual }) {
             ) : (
               <Tr key={r.codusur}>
                 <Td align="left" className="font-medium">{r.nome}</Td>
-                <Td align="left" className="text-pampa-600" colSpan={atual ? 10 : 9}>
+                <Td align="left" className="text-pampa-600" colSpan={9}>
                   <span className="inline-flex items-center gap-1 text-xs"><AlertTriangle size={14} aria-hidden /> Relatório indisponível: {r.erro}</span>
                 </Td>
               </Tr>
